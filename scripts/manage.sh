@@ -213,7 +213,7 @@ case "$COMMAND" in
     # platform bootstrap, Core migrations) is mandatory and always
     # starts with the stack; no Pro package is required.
     _require_pg_env
-    SERVICES="retriva-postgres retriva-pg-bootstrap retriva-pg-migrate qdrant redis tika whisper retriva-searxng retriva-ingestion retriva-worker retriva-core retriva-gateway retriva-webui"
+    SERVICES="retriva-postgres retriva-pg-bootstrap retriva-pg-migrate retriva-change-sets-expiry qdrant redis tika whisper retriva-searxng retriva-ingestion retriva-worker retriva-core retriva-gateway retriva-webui"
     if [[ ${#EXCLUDED_SERVICES[@]} -gt 0 ]]; then
       for ex in "${EXCLUDED_SERVICES[@]}"; do
         SERVICES=$(echo "$SERVICES" | tr ' ' '\n' | grep -v "^${ex}$" | tr '\n' ' ' || true)

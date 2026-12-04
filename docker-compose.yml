@@ -1258,6 +1258,44 @@ services:
     networks:
       - retriva-net
 
+  # Spec 052 (ADR-051): close OPEN change sets past their 24-hour expiry,
+  # hourly, across tenants.  Expiry is also enforced whenever a change set
+  # is read; this job only keeps the store tidy.  It prints a count, never
+  # content.  It uses the migrator connection (the controlled
+  # app.change_sets_privileged_expiry GUC), like the migration one-shot,
+  # so the runtime role never needs cross-tenant access.  Harmless while
+  # CHANGE_SETS_ENABLED is off (there is nothing to expire).
+  retriva-change-sets-expiry:
+    image: ${RETRIVA_CORE_BASE_IMAGE:-retriva-core-base:local}
+    container_name: retriva-change-sets-expiry
+    restart: unless-stopped
+    command:
+      - python
+      - -m
+      - retriva.change_sets
+      - expire
+      - --every
+      - ${CHANGE_SETS_EXPIRY_INTERVAL_SECONDS:-3600}
+    # The base image's HTTP health check does not apply: this process
+    # serves no HTTP.  Each run logs one JSON line instead.
+    healthcheck:
+      disable: true
+    environment:
+      TZ: ${TZ:-UTC}
+      RETRIVA_PG_HOST: retriva-postgres
+      RETRIVA_PG_PORT: "5432"
+      RETRIVA_PG_DATABASE: ${RETRIVA_PG_DATABASE:-retriva}
+      RETRIVA_PG_SSLMODE: ${RETRIVA_PG_SSLMODE:-prefer}
+      RETRIVA_PG_MIGRATOR_PASSWORD: ${RETRIVA_PG_MIGRATOR_PASSWORD:-}
+      RETRIVA_PG_MIGRATOR_PASSWORD_FILE: ${RETRIVA_PG_MIGRATOR_PASSWORD_FILE:-}
+    depends_on:
+      retriva-postgres:
+        condition: service_healthy
+      retriva-pg-migrate:
+        condition: service_completed_successfully
+    networks:
+      - retriva-net
+
   # One-shot Pro CRM extension bootstrap (profiles: pro/db): the four
   # CRM extension roles (application, importer, readonly, pgAdmin
   # operator).  The platform roles come from the Core bootstrap; this
